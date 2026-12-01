@@ -1,7 +1,9 @@
 import os
 
+from diary import Diary
 from exercise import Exercise
 from workout import Workout
+from workout_builder import WorkoutBuilder
 from exercise_catalog import ExerciseCatalog
 
 
@@ -73,6 +75,35 @@ def run_test():
     strength_calories = catalog.get_exercise("Силове тренування").calculate_calories(70, 30)["calories"]
     print(f"Та сама формула без підкласу: {base_calories} ккал, силова вправа: {strength_calories} ккал")
 
+    print("\n=== ТЕСТ ПЕРЕВИЗНАЧЕНИХ МЕТОДІВ ПІДКЛАСІВ ===")
+    plain = Exercise("Звичайна вправа", "інше", 4.0)
+    for exercise in [catalog.get_exercise("Біг"), catalog.get_exercise("Йога"),
+                     catalog.get_exercise("Силове тренування"), plain]:
+        print(f"{type(exercise).__name__}: інтенсивність - {exercise.get_intensity_level()}, "
+              f"рекомендовано - {exercise.get_recommended_duration_min()} хв")
+
+    print("\n=== ТЕСТ ВЛАСНИХ МЕТОДІВ ПІДКЛАСІВ ===")
+    running = catalog.get_exercise("Біг")
+    print(f"Цільовий пульс для 20 років: {running.get_target_heart_rate(20)}")
+    print(f"Відстань за 30 хв при 10 км/год: {running.calculate_distance_km(10, 30)} км")
+
+    strength = catalog.get_exercise("Силове тренування")
+    print(f"Піднятий вантаж (3 підходи по 10 разів, 40 кг): {strength.calculate_volume(3, 10, 40)} кг")
+    print(f"Час відпочинку між підходами: {strength.get_rest_time_sec()} с")
+
+    yoga = catalog.get_exercise("Йога")
+    print(f"Час утримання пози: {yoga.get_hold_time_sec()} с")
+
+    try:
+        running.get_target_heart_rate(0)
+    except ValueError as e:
+        print(f"Очікувана помилка (вік 0): {e}")
+
+    try:
+        strength.calculate_volume(0, 10, 40)
+    except ValueError as e:
+        print(f"Очікувана помилка (0 підходів): {e}")
+
     print("\n=== ТЕСТ ПОШУКУ І СОРТУВАННЯ ===")
     print(f"Пошук 'біг': {[ex.get_name() for ex in catalog.search_by_name('біг')]}")
     sorted_list = catalog.list_sorted_by_met(reverse=True)
@@ -111,6 +142,55 @@ def run_test():
         Workout("Погане тренування", weight_kg=0)
     except ValueError as e:
         print(f"Очікувана помилка (нульова вага): {e}")
+
+    print("\n=== ТЕСТ ПАТЕРНУ BUILDER (WorkoutBuilder) ===")
+    builder = WorkoutBuilder(catalog, "Вечірнє тренування", weight_kg=65)
+    evening = (
+        builder.add_part("Розминка")
+        .add_exercise("Ходьба", 10)
+        .add_exercise("Йога", 5)
+        .add_part("Основна частина")
+        .add_exercise("Велосипед", 25)
+        .build()
+    )
+    print(evening)
+    print(f"Загальна тривалість: {evening.get_total_duration()} хв")
+    print(f"Загальні калорії: {evening.get_total_calories()} ккал")
+    for info in evening.get_parts_info():
+        print(f"  {info['part']}: {info['exercises']}, {info['duration_min']} хв, {info['calories']} ккал")
+
+    second = builder.add_part("Заминка").add_exercise("Йога", 10).build()
+    print(f"Другий результат того самого будівельника: {second}")
+    print(f"Це інший об'єкт: {second is not evening}, у першого частин: {evening.get_parts_count()}")
+
+    try:
+        WorkoutBuilder(catalog, "Тест", 70).add_exercise("Біг", 10)
+    except ValueError as e:
+        print(f"Очікувана помилка (вправа без частини): {e}")
+
+    try:
+        WorkoutBuilder(catalog, "Тест", 70).build()
+    except ValueError as e:
+        print(f"Очікувана помилка (тренування без частин): {e}")
+
+    try:
+        WorkoutBuilder(catalog, "Тест", 70).add_part("Порожня").build()
+    except ValueError as e:
+        print(f"Очікувана помилка (порожня частина): {e}")
+
+    try:
+        WorkoutBuilder(catalog, "Тест", 70).add_part("Частина").add_exercise("Танці", 10)
+    except ValueError as e:
+        print(f"Очікувана помилка (вправи немає у каталозі): {e}")
+
+    print("\n=== ТЕСТ ЗАПИСУ ТРЕНУВАНЬ У ЩОДЕННИК ===")
+    diary = Diary()
+    entry = diary.get_or_create_entry("2026-11-20")
+    entry.add_workout(workout)
+    entry.add_workout(evening)
+    print(f"Тренувань за день: {len(entry.get_workouts())}")
+    print(f"Спалено за день: {entry.get_burned_calories()} ккал")
+    print(f"Досягнення: {entry.check_achievements()}")
 
     print("\n=== ТЕСТ АГРЕГАЦІЇ (вправа живе без каталогу) ===")
     removed = catalog.remove_exercise("Бокс")
