@@ -13,7 +13,7 @@ class TestNutritionLibrary(unittest.TestCase):
 
         self.chicken = FoodProduct("Куряче філе", 110.0, 23.0, 1.5, 0.0)
         self.apple = FoodProduct("Яблуко", 52.0, 0.3, 0.2, 14.0, servings={"1 шт": 180.0})
-        self.milk = FoodProduct("Молоко", 64.0, 3.2, 3.6, 4.8, unit="ml", density_g_per_ml=1.03)
+        self.milk = FoodProduct("Молоко", 64.0, 3.2, 3.6, 4.8, unit="ml")
 
         self.salad = Dish("Курячий салат")
         self.salad.add_ingredient(self.chicken, 150.0)

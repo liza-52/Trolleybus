@@ -14,8 +14,6 @@ class FoodProduct(NutritionItem):
         fat_per_100: float,
         carbs_per_100: float,
         unit: str = "g",
-        density_g_per_ml: float = 1.0,
-        is_carbonated: bool = False,
         servings: Optional[dict] = None,
     ) -> None:
         if not name or not isinstance(name, str) or not name.strip():
@@ -32,17 +30,12 @@ class FoodProduct(NutritionItem):
         if not isinstance(unit, str) or unit.strip().lower() not in self.VALID_UNITS:
             raise ValueError("Одиниця виміру має бути 'g' або 'ml'!")
 
-        if density_g_per_ml <= 0:
-            raise ValueError("Густина продукту має бути більшою за 0!")
-
         self.__name = name.strip()
         self.__calories_per_100 = float(calories_per_100)
         self.__protein_per_100 = float(protein_per_100)
         self.__fat_per_100 = float(fat_per_100)
         self.__carbs_per_100 = float(carbs_per_100)
         self.__unit = unit.strip().lower()
-        self.__density_g_per_ml = float(density_g_per_ml)
-        self.__is_carbonated = bool(is_carbonated)
         self.__servings = {}
 
         if servings is not None:
@@ -69,12 +62,6 @@ class FoodProduct(NutritionItem):
     def get_carbs_per_100(self) -> float:
         return self.__carbs_per_100
 
-    def get_density_g_per_ml(self) -> float:
-        return self.__density_g_per_ml
-
-    def is_carbonated(self) -> bool:
-        return self.__is_carbonated
-
     def get_servings(self) -> dict:
         return dict(self.__servings)
 
@@ -97,16 +84,6 @@ class FoodProduct(NutritionItem):
             "carbs": round(self.__carbs_per_100 * factor, 2),
         }
 
-    def get_nutrition_by_weight(self, weight_grams: float) -> dict:
-        """Рахує КБЖВ по вазі в грамах (для 'ml' переводить грами в мілілітри через густину)."""
-        if weight_grams <= 0:
-            raise ValueError("Вага порції має бути більшою за 0 г!")
-
-        if self.__unit == "ml":
-            volume_ml = weight_grams / self.__density_g_per_ml
-            return self.get_nutrition(volume_ml)
-        return self.get_nutrition(weight_grams)
-
     def get_nutrition_by_serving(self, serving_name: str, count: float = 1.0) -> dict:
         if not serving_name or not isinstance(serving_name, str) or serving_name.strip() not in self.__servings:
             raise ValueError(f"Невідома порція '{serving_name}' для продукту '{self.__name}'!")
@@ -125,7 +102,5 @@ class FoodProduct(NutritionItem):
             "fat_per_100": self.__fat_per_100,
             "carbs_per_100": self.__carbs_per_100,
             "unit": self.__unit,
-            "density_g_per_ml": self.__density_g_per_ml,
-            "is_carbonated": self.__is_carbonated,
             "servings": dict(self.__servings),
         }

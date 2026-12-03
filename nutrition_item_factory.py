@@ -21,8 +21,6 @@ class NutritionItemFactory:
                 fat_per_100=item_data["fat_per_100"],
                 carbs_per_100=item_data["carbs_per_100"],
                 unit=item_data.get("unit", "g"),
-                density_g_per_ml=item_data.get("density_g_per_ml", 1.0),
-                is_carbonated=item_data.get("is_carbonated", False),
                 servings=item_data.get("servings"),
             )
 

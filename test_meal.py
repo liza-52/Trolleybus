@@ -26,7 +26,6 @@ class TestMeal(unittest.TestCase):
             fat_per_100=3.6,
             carbs_per_100=4.8,
             unit="ml",
-            density_g_per_ml=1.03,
         )
 
         eggs = FoodProduct("Яйця", 236.0, 16.8, 18.4, 1.2)
