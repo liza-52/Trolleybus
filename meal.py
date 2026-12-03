@@ -1,8 +1,6 @@
 import json
 from nutrition_item import NutritionItem
-from food_product import FoodProduct
-from dish import Dish
-from beverage_product import BeverageProduct
+from nutrition_item_factory import NutritionItemFactory
 
 
 class Meal:
@@ -123,40 +121,8 @@ class Meal:
         meal = cls(data["name"])
 
         for entry in data.get("items", []):
-            item_data = entry["item"]
-            weight = entry["weight_grams"]
-            item_type = item_data.get("type")
-
-            if item_type == "FoodProduct":
-                obj = FoodProduct(
-                    name=item_data["name"],
-                    calories_per_100g=item_data["calories_per_100g"],
-                    protein_per_100g=item_data["protein_per_100g"],
-                    fat_per_100g=item_data["fat_per_100g"],
-                    carbs_per_100g=item_data["carbs_per_100g"],
-                )
-            elif item_type == "Dish":
-                obj = Dish(
-                    name=item_data["name"],
-                    total_weight_grams=item_data["total_weight_grams"],
-                    total_calories=item_data["total_calories"],
-                    total_protein=item_data["total_protein"],
-                    total_fat=item_data["total_fat"],
-                    total_carbs=item_data["total_carbs"],
-                )
-            elif item_type == "BeverageProduct":
-                obj = BeverageProduct(
-                    name=item_data["name"],
-                    calories_per_100ml=item_data["calories_per_100ml"],
-                    protein_per_100ml=item_data.get("protein_per_100ml", 0.0),
-                    fat_per_100ml=item_data.get("fat_per_100ml", 0.0),
-                    carbs_per_100ml=item_data.get("carbs_per_100ml", 0.0),
-                    is_carbonated=item_data.get("is_carbonated", False),
-                )
-            else:
-                raise ValueError(f"Невідомий тип харчового елемента: {item_type}")
-
-            meal.add_item(obj, weight)
+            item = NutritionItemFactory.from_dict(entry["item"])
+            meal.add_item(item, entry["weight_grams"])
 
         return meal
 
@@ -166,7 +132,6 @@ class Meal:
 
     @classmethod
     def load_from_json(cls, filename: str) -> "Meal":
-        """Завантажує прийом їжі з JSON-файлу."""
         with open(filename, "r", encoding="utf-8") as f:
             data = json.load(f)
         return cls.from_dict(data)
