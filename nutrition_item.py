@@ -14,3 +14,7 @@ class NutritionItem(ABC):
     @abstractmethod
     def to_dict(self) -> dict:
         pass
+
+    def get_nutrition_per_100(self) -> dict:
+        """Повертає КБЖВ у розрахунку на 100 базових одиниць (г або мл)."""
+        return self.get_nutrition(100.0)
