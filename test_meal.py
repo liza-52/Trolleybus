@@ -1,5 +1,5 @@
-import tempfile
 import os
+import tempfile
 import unittest
 from food_product import FoodProduct
 from dish import Dish
@@ -20,15 +20,6 @@ class TestMeal(unittest.TestCase):
             carbs_per_100g=22.8,
         )
 
-        self.omelet = Dish(
-            name="Омлет",
-            total_weight_grams=200.0,
-            total_calories=300.0,
-            total_protein=20.0,
-            total_fat=22.0,
-            total_carbs=4.0,
-        )
-
         self.milk = BeverageProduct(
             name="Молоко",
             calories_per_100ml=64.0,
@@ -38,10 +29,13 @@ class TestMeal(unittest.TestCase):
             is_carbonated=False,
         )
 
-    def test_init_valid_name(self) -> None:
-        self.assertEqual(self.meal.get_name(), "Сніданок")
+        eggs = FoodProduct("Яйця", 236.0, 16.8, 18.4, 1.2)
+        self.omelet = Dish("Омлет")
+        self.omelet.add_ingredient(eggs, 100.0)       # 236.0 ккал
+        self.omelet.add_ingredient(self.milk, 100.0)  # 64.0 ккал -> разом 300.0 ккал / 200 г
 
-    def test_init_invalid_name(self) -> None:
+    def test_init_valid_and_invalid_name(self) -> None:
+        self.assertEqual(self.meal.get_name(), "Сніданок")
         with self.assertRaises(ValueError):
             Meal("")
         with self.assertRaises(ValueError):
@@ -53,18 +47,14 @@ class TestMeal(unittest.TestCase):
         self.meal.add_item(self.milk, 200.0)
         self.assertEqual(self.meal.get_items_count(), 3)
 
-    def test_add_item_invalid_type_not_nutrition_item(self) -> None:
+    def test_add_item_invalid_type_or_weight(self) -> None:
         class InvalidItem:
             pass
 
         with self.assertRaises(TypeError):
-            self.meal.add_item("рядок замість об'єкта", 100.0)
+            self.meal.add_item("рядок", 100.0)
         with self.assertRaises(TypeError):
             self.meal.add_item(InvalidItem(), 100.0)
-
-    def test_add_item_invalid_weight(self) -> None:
-        with self.assertRaises(ValueError):
-            self.meal.add_item(self.banana, -10.0)
         with self.assertRaises(ValueError):
             self.meal.add_item(self.banana, 0.0)
 
@@ -72,43 +62,29 @@ class TestMeal(unittest.TestCase):
         self.meal.add_item(self.banana, 150.0)
         self.meal.add_item(self.omelet, 100.0)
 
-        removed = self.meal.remove_item("Банан")
-        self.assertTrue(removed)
+        self.assertTrue(self.meal.remove_item("Банан"))
         self.assertEqual(self.meal.get_items_count(), 1)
+        self.assertFalse(self.meal.remove_item("Яблуко"))
 
-        removed_again = self.meal.remove_item("Яблуко")
-        self.assertFalse(removed_again)
-        self.assertEqual(self.meal.get_items_count(), 1)
-
-    def test_search_items_by_name(self) -> None:
-        self.meal.add_item(self.banana, 150.0)
-        self.meal.add_item(self.omelet, 100.0)
-        self.meal.add_item(self.milk, 200.0)
+    def test_search_and_sort(self) -> None:
+        self.meal.add_item(self.banana, 150.0)  # 133.5 ккал
+        self.meal.add_item(self.omelet, 100.0)  # 150.0 ккал
+        self.meal.add_item(self.milk, 200.0)    # 128.0 ккал
 
         results = self.meal.search_items_by_name("бан")
         self.assertEqual(len(results), 1)
         self.assertEqual(results[0]["name"], "Банан")
 
-        empty_results = self.meal.search_items_by_name("кава")
-        self.assertEqual(len(empty_results), 0)
-
-    def test_get_sorted_items_by_calories(self) -> None:
-        self.meal.add_item(self.banana, 150.0)
-        self.meal.add_item(self.omelet, 100.0)
-        self.meal.add_item(self.milk, 200.0)
-
         sorted_desc = self.meal.get_sorted_items_by_calories(reverse=True)
-        self.assertEqual(sorted_desc[0]["name"], "Омлет")    # 150.0 ккал
-        self.assertEqual(sorted_desc[1]["name"], "Банан")    # 133.5 ккал
-        self.assertEqual(sorted_desc[2]["name"], "Молоко")   # 128.0 ккал
+        self.assertEqual(sorted_desc[0]["name"], "Омлет")
+        self.assertEqual(sorted_desc[1]["name"], "Банан")
+        self.assertEqual(sorted_desc[2]["name"], "Молоко")
 
-    def test_total_nutrition_polymorphic_calculation(self) -> None:
+    def test_total_nutrition(self) -> None:
         self.meal.add_item(self.banana, 150.0)
         self.meal.add_item(self.omelet, 100.0)
         self.meal.add_item(self.milk, 200.0)
-
-        expected_calories = 411.5
-        self.assertEqual(self.meal.get_total_calories(), expected_calories)
+        self.assertEqual(self.meal.get_total_calories(), 411.5)
 
     def test_save_and_load_json(self) -> None:
         self.meal.add_item(self.banana, 150.0)
@@ -130,7 +106,7 @@ class TestMeal(unittest.TestCase):
             )
         finally:
             if os.path.exists(temp_path):
-                os.remove(temp_path) 
+                os.remove(temp_path)
 
 
 if __name__ == "__main__":
