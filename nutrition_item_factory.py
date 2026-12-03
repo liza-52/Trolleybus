@@ -1,11 +1,10 @@
 from nutrition_item import NutritionItem
 from food_product import FoodProduct
-from beverage_product import BeverageProduct
 from dish import Dish
 
 
 class NutritionItemFactory:
-    """Фабрика для відновлення об'єктів ієрархії NutritionItem зі словника."""
+    """Відновлення об'єктів ієрархії NutritionItem зі словника."""
 
     @staticmethod
     def from_dict(item_data: dict) -> NutritionItem:
@@ -17,22 +16,14 @@ class NutritionItemFactory:
         if item_type == "FoodProduct":
             return FoodProduct(
                 name=item_data["name"],
-                calories_per_100g=item_data["calories_per_100g"],
-                protein_per_100g=item_data["protein_per_100g"],
-                fat_per_100g=item_data["fat_per_100g"],
-                carbs_per_100g=item_data["carbs_per_100g"],
-                servings=item_data.get("servings"),
-            )
-
-        if item_type == "BeverageProduct":
-            return BeverageProduct(
-                name=item_data["name"],
-                calories_per_100ml=item_data["calories_per_100ml"],
-                protein_per_100ml=item_data.get("protein_per_100ml", 0.0),
-                fat_per_100ml=item_data.get("fat_per_100ml", 0.0),
-                carbs_per_100ml=item_data.get("carbs_per_100ml", 0.0),
-                is_carbonated=item_data.get("is_carbonated", False),
+                calories_per_100=item_data["calories_per_100"],
+                protein_per_100=item_data["protein_per_100"],
+                fat_per_100=item_data["fat_per_100"],
+                carbs_per_100=item_data["carbs_per_100"],
+                unit=item_data.get("unit", "g"),
                 density_g_per_ml=item_data.get("density_g_per_ml", 1.0),
+                is_carbonated=item_data.get("is_carbonated", False),
+                servings=item_data.get("servings"),
             )
 
         if item_type == "Dish":

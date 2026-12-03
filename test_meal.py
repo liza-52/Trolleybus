@@ -3,7 +3,6 @@ import tempfile
 import unittest
 from food_product import FoodProduct
 from dish import Dish
-from beverage_product import BeverageProduct
 from meal import Meal
 
 
@@ -14,25 +13,26 @@ class TestMeal(unittest.TestCase):
 
         self.banana = FoodProduct(
             name="Банан",
-            calories_per_100g=89.0,
-            protein_per_100g=1.1,
-            fat_per_100g=0.3,
-            carbs_per_100g=22.8,
+            calories_per_100=89.0,
+            protein_per_100=1.1,
+            fat_per_100=0.3,
+            carbs_per_100=22.8,
         )
 
-        self.milk = BeverageProduct(
+        self.milk = FoodProduct(
             name="Молоко",
-            calories_per_100ml=64.0,
-            protein_per_100ml=3.2,
-            fat_per_100ml=3.6,
-            carbs_per_100ml=4.8,
-            is_carbonated=False,
+            calories_per_100=64.0,
+            protein_per_100=3.2,
+            fat_per_100=3.6,
+            carbs_per_100=4.8,
+            unit="ml",
+            density_g_per_ml=1.03,
         )
 
         eggs = FoodProduct("Яйця", 236.0, 16.8, 18.4, 1.2)
         self.omelet = Dish("Омлет")
-        self.omelet.add_ingredient(eggs, 100.0)       # 236.0 ккал
-        self.omelet.add_ingredient(self.milk, 100.0)  # 64.0 ккал -> разом 300.0 ккал / 200 г
+        self.omelet.add_ingredient(eggs, 100.0)
+        self.omelet.add_ingredient(self.milk, 100.0)
 
     def test_init_valid_and_invalid_name(self) -> None:
         self.assertEqual(self.meal.get_name(), "Сніданок")
@@ -67,9 +67,9 @@ class TestMeal(unittest.TestCase):
         self.assertFalse(self.meal.remove_item("Яблуко"))
 
     def test_search_and_sort(self) -> None:
-        self.meal.add_item(self.banana, 150.0)  # 133.5 ккал
-        self.meal.add_item(self.omelet, 100.0)  # 150.0 ккал
-        self.meal.add_item(self.milk, 200.0)    # 128.0 ккал
+        self.meal.add_item(self.banana, 150.0)
+        self.meal.add_item(self.omelet, 100.0)
+        self.meal.add_item(self.milk, 200.0)
 
         results = self.meal.search_items_by_name("бан")
         self.assertEqual(len(results), 1)

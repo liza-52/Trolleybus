@@ -1,6 +1,5 @@
 import unittest
 from food_product import FoodProduct
-from beverage_product import BeverageProduct
 from dish import Dish
 
 
@@ -8,7 +7,7 @@ class TestDish(unittest.TestCase):
 
     def setUp(self) -> None:
         self.egg = FoodProduct("Egg", 155.0, 13.0, 11.0, 1.1)
-        self.milk = BeverageProduct("Milk", 64.0, 3.2, 3.6, 4.8)
+        self.milk = FoodProduct("Milk", 64.0, 3.2, 3.6, 4.8, unit="ml")
 
         self.dish = Dish("Omelet")
         self.dish.add_ingredient(self.egg, 100.0)
@@ -35,7 +34,6 @@ class TestDish(unittest.TestCase):
         self.assertEqual(self.dish.get_nutrition(100.0), expected)
 
     def test_cooked_weight_override(self) -> None:
-        # Після смаження випарувалось 50 г води: вага стала 150 г, але калорії ті самі (219)
         self.dish.set_cooked_weight(150.0)
         self.assertEqual(self.dish.get_raw_weight_grams(), 200.0)
         self.assertEqual(self.dish.get_total_weight_grams(), 150.0)
@@ -53,11 +51,11 @@ class TestDish(unittest.TestCase):
     def test_nested_dish_composite(self) -> None:
         cheese = FoodProduct("Cheese", 350.0, 25.0, 28.0, 2.0)
         sauce = Dish("Cheese Sauce")
-        sauce.add_ingredient(cheese, 50.0)  # 175.0 ккал
+        sauce.add_ingredient(cheese, 50.0)
 
         breakfast = Dish("Omelet with Sauce")
-        breakfast.add_ingredient(self.dish, 200.0)  # 219.0 ккал
-        breakfast.add_ingredient(sauce, 50.0)       # 175.0 ккал
+        breakfast.add_ingredient(self.dish, 200.0)
+        breakfast.add_ingredient(sauce, 50.0)
 
         self.assertEqual(breakfast.get_total_weight_grams(), 250.0)
         self.assertEqual(breakfast.get_total_calories(), 394.0)

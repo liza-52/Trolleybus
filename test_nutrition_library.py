@@ -2,7 +2,6 @@ import os
 import tempfile
 import unittest
 from food_product import FoodProduct
-from beverage_product import BeverageProduct
 from dish import Dish
 from nutrition_library import NutritionLibrary
 
@@ -14,7 +13,7 @@ class TestNutritionLibrary(unittest.TestCase):
 
         self.chicken = FoodProduct("Куряче філе", 110.0, 23.0, 1.5, 0.0)
         self.apple = FoodProduct("Яблуко", 52.0, 0.3, 0.2, 14.0, servings={"1 шт": 180.0})
-        self.milk = BeverageProduct("Молоко", 64.0, 3.2, 3.6, 4.8)
+        self.milk = FoodProduct("Молоко", 64.0, 3.2, 3.6, 4.8, unit="ml", density_g_per_ml=1.03)
 
         self.salad = Dish("Курячий салат")
         self.salad.add_ingredient(self.chicken, 150.0)
@@ -52,10 +51,13 @@ class TestNutritionLibrary(unittest.TestCase):
         self.assertEqual(len(dishes_only), 1)
         self.assertEqual(dishes_only[0].get_name(), "Курячий салат")
 
+        products_only = self.library.filter_by_type(FoodProduct)
+        self.assertEqual(len(products_only), 3)
+
     def test_sort_by_calories(self) -> None:
         sorted_items = self.library.get_sorted_by_calories(reverse=False)
-        self.assertEqual(sorted_items[0].get_name(), "Яблуко")      # 52 ккал/100г
-        self.assertEqual(sorted_items[-1].get_name(), "Куряче філе")  # 110 ккал/100г
+        self.assertEqual(sorted_items[0].get_name(), "Яблуко")
+        self.assertEqual(sorted_items[-1].get_name(), "Куряче філе")
 
     def test_save_and_load_json(self) -> None:
         with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
