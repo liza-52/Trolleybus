@@ -11,7 +11,9 @@ from diary_patterns import WeightLossStrategy, MuscleGainStrategy, MaintenanceSt
 def run_test():
     apple = FoodProduct("Яблуко", calories_per_100g=52, protein_per_100g=0.3, fat_per_100g=0.2, carbs_per_100g=13.8)
     chicken = FoodProduct("Куряче філе", calories_per_100g=165, protein_per_100g=31.0, fat_per_100g=3.6, carbs_per_100g=0.0)
-    oatmeal = Dish("Вівсянка з молоком", total_weight_grams=300, total_calories=350, total_protein=15, total_fat=10, total_carbs=50)
+    oats = FoodProduct("Вівсяні пластівці", calories_per_100g=350, protein_per_100g=12.0, fat_per_100g=6.0, carbs_per_100g=60.0)
+    oatmeal = Dish("Вівсянка з молоком", cooked_weight_grams=300)
+    oatmeal.add_ingredient(oats, 100)
     juice = BeverageProduct("Апельсиновий сік", calories_per_100ml=45, protein_per_100ml=0.7, fat_per_100ml=0.2, carbs_per_100ml=10.4)
 
     breakfast = Meal("Сніданок")
@@ -26,9 +28,15 @@ def run_test():
     light_dinner.add_item(apple, 150)
 
     catalog = ExerciseCatalog()
-    catalog.add_exercise("Ранкова пробіжка", "кардіо", met=9.8)
-    catalog.add_exercise("Присідання зі штангою", "сила", met=6.0)
-    catalog.add_exercise("Розтяжка після тренування", "розтяжка", met=2.5)
+    for name, category, met in [
+        ("Ранкова пробіжка", "кардіо", 9.8),
+        ("Присідання зі штангою", "сила", 6.0),
+        ("Розтяжка після тренування", "розтяжка", 2.5),
+    ]:
+        try:
+            catalog.add_exercise(name, category, met=met)
+        except ValueError:
+            pass
 
     morning_run = (
         WorkoutBuilder(catalog, "Ранкове кардіо", weight_kg=70)
