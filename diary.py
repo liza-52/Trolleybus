@@ -1,7 +1,6 @@
 import json
 from meal import Meal
 from workout import Workout
-from food_product import FoodProduct
 from exercise import Exercise
 from achievements import (
     Achievement,
@@ -10,6 +9,13 @@ from achievements import (
     ProteinGoalAchievement,
     CalorieDeficitAchievement,
 )
+from diary_patterns import (
+    GoalStrategy,
+    MaintenanceStrategy,
+    DiaryObserver,
+    AchievementObserver,
+    CalorieLimitObserver,
+)
 
 
 class DiaryEntry:
@@ -17,6 +23,19 @@ class DiaryEntry:
         self.__date = date_str
         self.__meals: list[Meal] = []
         self.__workouts: list[Workout] = []
+        self.__observers: list[DiaryObserver] = []
+
+    def attach(self, observer: DiaryObserver) -> None:
+        if observer not in self.__observers:
+            self.__observers.append(observer)
+
+    def detach(self, observer: DiaryObserver) -> None:
+        if observer in self.__observers:
+            self.__observers.remove(observer)
+
+    def notify(self, event_type: str) -> None:
+        for observer in self.__observers:
+            observer.update(self, event_type)
 
     def get_date(self) -> str:
         return self.__date
@@ -31,11 +50,13 @@ class DiaryEntry:
         if meal is None:
             raise ValueError("Прийом їжі не може бути порожнім!")
         self.__meals.append(meal)
+        self.notify("add_meal")
 
     def add_workout(self, workout: Workout) -> None:
         if workout is None:
             raise ValueError("Тренування не може бути порожнім!")
         self.__workouts.append(workout)
+        self.notify("add_workout")
 
     def get_consumed_nutrition(self) -> dict:
         total = {"calories": 0.0, "protein": 0.0, "fat": 0.0, "carbs": 0.0}
@@ -81,7 +102,7 @@ class DiaryEntry:
 
 
 class Diary:
-    def __init__(self) -> None:
+    def __init__(self, goal_strategy: GoalStrategy | None = None, daily_limit_kcal: float = 2500.0) -> None:
         self.__entries: dict[str, DiaryEntry] = {}
         self.__achievements: list[Achievement] = [
             BurnedCaloriesAchievement("Спалювач калорій", min_calories=500, points=50),
@@ -89,6 +110,31 @@ class Diary:
             ProteinGoalAchievement("Білковий баланс", min_protein_g=80, points=30),
             CalorieDeficitAchievement("Контроль балансу", max_balance=1200, points=60),
         ]
+        self.__goal_strategy: GoalStrategy = goal_strategy or MaintenanceStrategy()
+        self.__default_observers: list[DiaryObserver] = [
+            AchievementObserver(self.__achievements),
+            CalorieLimitObserver(daily_limit_kcal=daily_limit_kcal),
+        ]
+
+    def set_goal_strategy(self, strategy: GoalStrategy) -> None:
+        if strategy is None:
+            raise ValueError("Стратегія не може бути порожньою!")
+        self.__goal_strategy = strategy
+
+    def get_goal_strategy(self) -> GoalStrategy:
+        return self.__goal_strategy
+
+    def evaluate_day_by_goal(self, date_str: str) -> dict:
+        entry = self.find_entry_by_date(date_str)
+        if entry is None:
+            raise ValueError(f"Запис за дату {date_str} не знайдено!")
+        return self.__goal_strategy.evaluate_day(entry)
+
+    def add_observer(self, observer: DiaryObserver) -> None:
+        if observer not in self.__default_observers:
+            self.__default_observers.append(observer)
+            for entry in self.__entries.values():
+                entry.attach(observer)
 
     def add_achievement(self, achievement: Achievement) -> None:
         if achievement is None:
@@ -100,7 +146,10 @@ class Diary:
 
     def get_or_create_entry(self, date_str: str) -> DiaryEntry:
         if date_str not in self.__entries:
-            self.__entries[date_str] = DiaryEntry(date_str)
+            entry = DiaryEntry(date_str)
+            for observer in self.__default_observers:
+                entry.attach(observer)
+            self.__entries[date_str] = entry
         return self.__entries[date_str]
 
     def find_entry_by_date(self, date_str: str) -> DiaryEntry | None:
@@ -200,19 +249,15 @@ class Diary:
         data_to_save = {}
         for entry in self.get_sorted_entries(by="date", reverse=False):
             date = entry.get_date()
-            nutrition = entry.get_consumed_nutrition()
             data_to_save[date] = {
-                "nutrition": nutrition,
+                "nutrition": entry.get_consumed_nutrition(),
                 "burned_kcal": entry.get_burned_calories(),
                 "workout_duration_min": entry.get_total_workout_duration(),
                 "balance": entry.get_daily_balance(),
                 "bonus_points": entry.get_bonus_points(self.__achievements),
                 "achievements": entry.check_achievements(self.__achievements),
-                "meals_summary": [
-                    {"name": m.get_name(), "nutrition": m.get_total_nutrition()}
-                    for m in entry.get_meals()
-                ],
-                "workouts_summary": [
+                "meals": [m.to_dict() for m in entry.get_meals()],
+                "workouts": [
                     {
                         "name": w.get_name(),
                         "weight_kg": w.get_weight_kg(),
@@ -232,23 +277,12 @@ class Diary:
 
         self.__entries.clear()
         for date_str, record in loaded_data.items():
-            entry = self.get_or_create_entry(date_str)
+            entry = DiaryEntry(date_str)
 
-            for m_data in record.get("meals_summary", []):
-                nut = m_data["nutrition"]
-                meal = Meal(m_data["name"])
-                if nut["calories"] > 0 or nut["protein"] > 0 or nut["fat"] > 0 or nut["carbs"] > 0:
-                    restored_food = FoodProduct(
-                        name=f"{m_data['name']} (відновлено)",
-                        calories_per_100g=nut["calories"],
-                        protein_per_100g=nut["protein"],
-                        fat_per_100g=nut["fat"],
-                        carbs_per_100g=nut["carbs"],
-                    )
-                    meal.add_item(restored_food, 100.0)
-                entry.add_meal(meal)
+            for m_data in record.get("meals", []):
+                entry.add_meal(Meal.from_dict(m_data))
 
-            for w_data in record.get("workouts_summary", []):
+            for w_data in record.get("workouts", []):
                 weight = w_data.get("weight_kg", 70.0)
                 duration = w_data.get("duration_min", 0.0)
                 calories = w_data.get("calories", 0.0)
@@ -264,3 +298,7 @@ class Diary:
                     )
                     part.add_exercise(restored_ex, duration)
                 entry.add_workout(workout)
+
+            for observer in self.__default_observers:
+                entry.attach(observer)
+            self.__entries[date_str] = entry
